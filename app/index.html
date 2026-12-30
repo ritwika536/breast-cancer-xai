@@ -36,6 +36,15 @@
   .key span:last-child { text-align:right; color:var(--rose); }
   .note { color:var(--muted); font-size:13px; margin:10px 0 0; }
   @media (max-width:760px) { main { grid-template-columns:1fr; padding:14px; } .factor { grid-template-columns:120px 1fr; } .key { grid-template-columns:120px 1fr 1fr; } }
+header{background:linear-gradient(135deg,#7a1f3d,#b0305c 55%,#176f7d);padding:28px 0}
+h1{font-size:34px;letter-spacing:.2px}
+header p{opacity:.92;font-size:16px}
+section,aside{border:none;border-radius:18px;box-shadow:0 10px 30px rgba(44,26,51,.10);padding:24px}
+select{border-radius:10px;background:#fff;cursor:pointer}
+select:focus{outline:3px solid rgba(23,111,125,.25);border-color:#176f7d}
+#five{color:#b0305c;font-size:64px}
+.factor:hover{background:#fdf2f5;border-radius:8px}
+@media(max-width:800px){main{grid-template-columns:1fr}h1{font-size:27px}}
 </style>
 </head>
 <body>
@@ -142,6 +151,36 @@
     show();
   }
   start();
+</script>
+<script>
+const badge=document.createElement('div');
+badge.style.cssText='display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;font-weight:700;font-size:14px';
+document.getElementById('five').after(badge);
+function setBadge(){
+  const p=parseInt(document.getElementById('five').textContent);
+  if(isNaN(p))return;
+  badge.textContent=p>=75?'● Low risk':p>=50?'● Moderate risk':'● High risk';
+  badge.style.background=p>=75?'#e2f2e7':p>=50?'#fff0c9':'#fde3e3';
+  badge.style.color=p>=75?'#17663a':p>=50?'#8a6100':'#a11f2d';
+}
+new MutationObserver(setBadge).observe(document.getElementById('five'),{childList:true,characterData:true,subtree:true});
+setBadge();
+</script>
+<script>
+const reportBtn=document.createElement('button');
+reportBtn.textContent='⬇ Download Report (PDF)';
+reportBtn.style.cssText='display:block;margin:14px auto 0;padding:11px 18px;border:none;border-radius:10px;background:#176f7d;color:#fff;font-weight:700;cursor:pointer;font-size:15px';
+reportBtn.onclick=()=>window.print();
+document.getElementById('five').parentElement.appendChild(reportBtn);
+
+const footer=document.createElement('footer');
+footer.textContent='For research and clinical decision support only. This prediction is not a medical diagnosis. Please consult a qualified oncologist.';
+footer.style.cssText='text-align:center;color:#6b5a70;font-size:13px;padding:18px 20px 28px;max-width:900px;margin:auto';
+document.body.appendChild(footer);
+
+const printStyle=document.createElement('style');
+printStyle.textContent='@media print{button,select{display:none!important}body{background:#fff}section,aside{box-shadow:none;border:1px solid #ddd}}';
+document.head.appendChild(printStyle);
 </script>
 </body>
 </html>
