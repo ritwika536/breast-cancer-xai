@@ -1,4 +1,4 @@
-import numpy as np
+﻿import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
@@ -231,3 +231,15 @@ for name, x, y in zip(["METABRIC test", "TCGA"], sets[1:], targets[1:]):
     low, high = np.percentile(gains, [2.5, 97.5])
     print(f"{name}: clinical = {base.score(x, y):.3f}, clinical + RNA = {s.score(x, y):.3f}, "
           f"gain 95% CI = {low:+.3f} to {high:+.3f}")        
+
+# ---------- Save risk scores for survival curves and calibration ----------
+joblib.dump({
+    name: {
+        "ids": list(x.index),
+        "risk": s.predict(x),
+        "event": y["event"],
+        "time": y["time"],
+    }
+    for name, x, y in zip(["train", "test", "tcga"], sets, targets)
+}, "models/risk.joblib")
+print("Saved models/risk.joblib")
