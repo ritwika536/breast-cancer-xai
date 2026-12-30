@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast cancer survival estimate</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 680px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  .card { border: 1px solid #ddd; border-radius: 10px; padding: 1rem; margin-top: 1rem; }
+  .big { font-size: 2.2rem; font-weight: 700; }
+  .row { display: grid; grid-template-columns: 180px 1fr; gap: 8px; margin: 6px 0; align-items: center; }
+  .bar { height: 14px; border-radius: 4px; }
+  svg { width: 100%; height: auto; }
+  svg text { font-size: 12px; fill: #555; }
+</style>
+</head>
+<body>
+  <h1>Breast cancer survival estimate</h1>
+  <p><strong>Research prototype only. Not for medical use.</strong></p>
+  <label>Test patient: <select id="patient"></select></label>
+
+  <div class="card">Estimated 5-year overall survival<div class="big" id="five">-</div></div>
+  <div class="card"><h3>Estimated survival over 10 years</h3><svg id="chart" viewBox="0 0 640 300"></svg></div>
+  <div class="card"><h3>Patient details</h3><div id="details"></div></div>
+  <div class="card">
+    <h3>Top factors in this prediction</h3>
+    <p>Red raises predicted risk, blue lowers it. This shows what the model uses, not causes.</p>
+    <div id="reasons"></div>
+  </div>
+
+<script>
+  const select = document.getElementById("patient");
+  const chart = document.getElementById("chart");
+
+  function addRow(box, label, content) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    row.append(name, content);
+    box.append(row);
+  }
+
+  function svg(tag, attributes, text) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    if (text !== undefined) element.textContent = text;
+    chart.append(element);
+  }
+
+  function drawCurve(points) {
+    const x = month => 50 + month / 120 * 570;
+    const y = s => 250 - s * 230;
+    chart.replaceChildren();
+    for (const s of [0, 0.25, 0.5, 0.75, 1]) {
+      svg("line", { x1: 50, x2: 620, y1: y(s), y2: y(s), stroke: "#eee" });
+      svg("text", { x: 42, y: y(s) + 4, "text-anchor": "end" }, s * 100 + "%");
+    }
+    for (let year = 0; year <= 10; year += 2) {
+      svg("text", { x: x(year * 12), y: 270, "text-anchor": "middle" }, year);
+    }
+    svg("text", { x: 335, y: 292, "text-anchor": "middle" }, "Years");
+    svg("polyline", {
+      points: points.map(p => `${x(p.month)},${y(p.survival)}`).join(" "),
+      fill: "none", stroke: "#3b7dd8", "stroke-width": 3
+    });
+  }
+
+  async function show() {
+    const data = await (await fetch(`/predict/${select.value}`)).json();
+    document.getElementById("five").textContent = "about " + data.five_year + "%";
+    drawCurve(data.curve);
+
+    const details = document.getElementById("details");
+    details.replaceChildren();
+    for (const [key, value] of Object.entries(data.details)) addRow(details, key, String(value));
+
+    const reasons = document.getElementById("reasons");
+    reasons.replaceChildren();
+    const max = Math.max(...data.reasons.map(r => Math.abs(r.effect))) || 1;
+    for (const r of data.reasons) {
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.width = (Math.abs(r.effect) / max * 100) + "%";
+      bar.style.background = r.effect > 0 ? "#d9534f" : "#3b7dd8";
+      addRow(reasons, r.feature, bar);
+    }
+  }
+
+  async function start() {
+    const ids = await (await fetch("/patients")).json();
+    for (const id of ids) select.add(new Option(id, id));
+    select.onchange = show;
+    show();
+  }
+  start();
+</script>
+</body>
+</html>
