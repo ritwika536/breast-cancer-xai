@@ -69,3 +69,7 @@ def predict(patient_id: str):
             for k, v in top.items()
         ],
     }
+@app.get("/examples")
+def examples():
+    ordered = pd.Series(model.predict(x_test, output_margin=True), index=x_test.index).sort_values()
+    return {"lower": ordered.index[len(ordered) // 10], "higher": ordered.index[len(ordered) * 9 // 10]}

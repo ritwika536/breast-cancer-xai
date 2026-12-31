@@ -160,5 +160,45 @@
   }
   start();
 </script>
+<script>
+  // Example patient buttons
+  const buttons = make("div");
+  buttons.id = "examples";
+  buttons.style.cssText = "display:flex;gap:8px;margin:-10px 0 18px";
+  $("patient").after(buttons);
+  fetch("/examples").then(r => r.json()).then(ids => {
+    for (const [key, text] of [["lower", "Lower-risk example"], ["higher", "Higher-risk example"]]) {
+      const b = make("button", text);
+      b.type = "button";
+      b.style.cssText = "margin:0;padding:8px;font-size:13px;flex:1";
+      b.onclick = () => { $("patient").value = ids[key]; show(); };
+      buttons.append(b);
+    }
+  });
+
+  // Plain-language summary, and patient ID and date for the PDF
+  const summary = make("p");
+  summary.style.fontWeight = "600";
+  const stamp = make("p", "", "note");
+  $("sentence").after(summary, stamp);
+  new MutationObserver(() => {
+    const top = document.querySelector("#reasons .factor");
+    if (!top) return;
+    const raised = top.querySelector(".track span").style.left !== "";
+    summary.textContent = `Biggest factor: ${top.firstChild.textContent} ${raised ? "raised" : "lowered"} the predicted risk the most.`;
+    stamp.textContent = `Patient ${$("patient").value}, report date ${new Date().toLocaleDateString("en-GB")}`;
+  }).observe($("five"), { childList: true });
+
+  // About this model
+  const about = make("section");
+  about.append(make("h2", "About this model"));
+  for (const text of [
+    "XGBoost survival model using clinical details and gene expression, trained on 1,583 METABRIC patients.",
+    "Ranking accuracy (C-index, 0.5 is random and 1.0 is perfect): 0.685 on 396 unseen METABRIC patients and 0.713 on 1,057 TCGA patients.",
+    "Average survival estimates were within about 2 points of what was observed, but some risk groups differed by up to about 9 points.",
+    "Limits: survival includes deaths from any cause, accuracy was lowest over age 65, and gene factors changed between training runs."
+  ]) about.append(make("p", text));
+  document.querySelector(".results").append(about);
+</script>
 </body>
 </html>
